@@ -1,6 +1,6 @@
 {
   "name": "@garydu/tg-notify",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI tool to send Telegram bot notifications after scripts or cron jobs",
   "license": "MIT",
   "author": "Ihor Dubii <the.gary.du@gmail.com>",

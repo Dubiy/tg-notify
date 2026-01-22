@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 
 function printUsage() {
-  const usage = `tg-notify "<message>" [--BOT_TOKEN=token] [--CHAT_ID=id]
+  const usage = `tg-notify "<message>" [--BOT_TOKEN=token] [--CHAT_ID=id] [--BOT_TOPIC=topic]
 
 environment variables:
   TG_NOTIFY_BOT_TOKEN
   TG_NOTIFY_CHAT_ID
+  TG_NOTIFY_BOT_TOPIC
 
 examples:
   tg-notify "Backup successful"
   echo "Backup finished" | tg-notify
   tg-notify "Backup successful" --BOT_TOKEN=tokenHere --CHAT_ID=chatId
+  tg-notify "Backup successful" --BOT_TOPIC=HomeLab
 `;
   process.stdout.write(usage);
 }
@@ -20,6 +22,8 @@ function parseArgs(argv) {
     messageParts: [],
     botToken: undefined,
     chatId: undefined,
+    botTopic: undefined,
+    botTopicProvided: false,
     help: false,
     error: undefined
   };
@@ -39,13 +43,8 @@ function parseArgs(argv) {
 
     if (arg.startsWith('--')) {
       const [key, value] = arg.slice(2).split('=', 2);
-      if (key !== 'BOT_TOKEN' && key !== 'CHAT_ID') {
+      if (key !== 'BOT_TOKEN' && key !== 'CHAT_ID' && key !== 'BOT_TOPIC') {
         result.error = `Unknown argument: ${arg}`;
-        break;
-      }
-
-      if (!value) {
-        result.error = `Missing value for --${key}`;
         break;
       }
 
@@ -53,6 +52,9 @@ function parseArgs(argv) {
         result.botToken = value;
       } else if (key === 'CHAT_ID') {
         result.chatId = value;
+      } else if (key === 'BOT_TOPIC') {
+        result.botTopicProvided = true;
+        result.botTopic = value === undefined ? '' : value;
       }
       continue;
     }
@@ -89,7 +91,8 @@ async function sendTelegramMessage(botToken, chatId, message) {
     },
     body: JSON.stringify({
       chat_id: chatId,
-      text: message
+      text: message,
+      parse_mode: 'Markdown',
     })
   });
 
@@ -138,11 +141,16 @@ async function main() {
 
   const botToken = parsed.botToken || process.env.TG_NOTIFY_BOT_TOKEN;
   const chatId = parsed.chatId || process.env.TG_NOTIFY_CHAT_ID;
+  const botTopic = parsed.botTopicProvided ? parsed.botTopic : process.env.TG_NOTIFY_BOT_TOPIC;
 
   if (!botToken || !chatId) {
     process.stderr.write('BOT_TOKEN and CHAT_ID are required (args or env).\n');
     printUsage();
     process.exit(1);
+  }
+
+  if (botTopic && botTopic.trim()) {
+    message = `*${botTopic.trim()}*: ${message}`;
   }
 
   try {
